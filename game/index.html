@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1280, initial-scale=1.0">
+    <title>Lantern Atlas - The Cartographer's Maze</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; user-select: none; }
+        body { background: #0b0f19; color: #f1f5f9; width: 1280px; height: 720px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 10px 14px; }
+        header { display: flex; justify-content: space-between; align-items: center; background: #111827; border: 2px solid #1f2937; border-radius: 8px; padding: 8px 16px; height: 54px; }
+        .hud-group { display: flex; gap: 18px; align-items: center; }
+        .hud-item { display: flex; flex-direction: column; }
+        .hud-label { font-size: 9px; text-transform: uppercase; color: #94a3b8; font-weight: 700; letter-spacing: 0.05em; }
+        .hud-value { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; color: #f8fafc; }
+        .title-badge { font-size: 16px; font-weight: 900; background: linear-gradient(135deg, #f59e0b, #d97706); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        main { display: flex; gap: 14px; height: 608px; position: relative; }
+        #maze-container { position: relative; background: #0f172a; border: 2px solid #1f2937; border-radius: 8px; flex-grow: 1; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        canvas { display: block; }
+        aside { width: 320px; background: #111827; border: 2px solid #1f2937; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; }
+        .panel-sec { display: flex; flex-direction: column; gap: 6px; }
+        .panel-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; font-weight: 800; border-bottom: 1px solid #1f2937; padding-bottom: 3px; }
+        #minimap-wrapper { background: #090d16; border: 1px solid #1f2937; border-radius: 6px; width: 100%; height: 150px; display: flex; justify-content: center; align-items: center; }
+        .objective-box { background: #1e293b; border-left: 4px solid #f59e0b; padding: 8px; border-radius: 4px; font-size: 12px; line-height: 1.3; color: #e2e8f0; font-weight: 500; }
+        .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 10px; color: #cbd5e1; }
+        .legend-item { display: flex; align-items: center; gap: 5px; }
+        .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+        .controls-hint { font-size: 10px; color: #94a3b8; background: #0f172a; padding: 6px; border-radius: 4px; line-height: 1.3; }
+        footer { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #64748b; padding: 0 4px; }
+        #banner { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); background: rgba(17, 24, 39, 0.92); border: 2px solid #34d399; padding: 8px 24px; border-radius: 6px; font-weight: 800; font-size: 14px; color: #34d399; display: none; z-index: 50; }
+        #overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(11, 15, 25, 0.9); backdrop-filter: blur(4px); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 100; text-align: center; }
+        .overlay-card { background: #111827; border: 2px solid #374151; padding: 28px 40px; border-radius: 12px; max-width: 480px; width: 100%; box-shadow: 0 20px 25px rgba(0,0,0,0.5); }
+        .overlay-title { font-size: 24px; font-weight: 900; color: #34d399; margin-bottom: 6px; }
+        .btn { background: #f59e0b; color: #0b0f19; font-weight: 800; font-size: 13px; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; text-transform: uppercase; margin-top: 14px; }
+        .btn:hover { background: #d97706; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="hud-group">
+            <div class="title-badge">LANTERN ATLAS</div>
+            <div class="hud-item"><span class="hud-label">Level</span><span class="hud-value" id="hudLevel">1/3</span></div>
+        </div>
+        <div class="hud-group">
+            <div class="hud-item"><span class="hud-label">Time</span><span class="hud-value" id="hudTime">00:00</span></div>
+            <div class="hud-item"><span class="hud-label">Moves</span><span class="hud-value" id="hudMoves">0</span></div>
+            <div class="hud-item"><span class="hud-label">Keys</span><span class="hud-value" id="hudKeys" style="color:#fbbf24">0/2</span></div>
+            <div class="hud-item"><span class="hud-label">Atlas Map</span><span class="hud-value" id="hudMap">0%</span></div>
+            <div class="hud-item"><span class="hud-label">Seed</span><span class="hud-value" id="hudSeed" style="font-size:13px;color:#94a3b8">20261212</span></div>
+        </div>
+    </header>
+
+    <main>
+        <div id="banner">Level Complete!</div>
+        <div id="maze-container">
+            <canvas id="mazeCanvas"></canvas>
+            <div id="overlay">
+                <div class="overlay-card">
+                    <h2 class="overlay-title" id="overlayTitle">EXPEDITION COMPLETE</h2>
+                    <div id="overlayBody" style="font-size:13px;color:#94a3b8;margin-top:8px;">All sectors successfully charted.</div>
+                    <button class="btn" onclick="window.location.reload()">Play Again</button>
+                </div>
+            </div>
+        </div>
+        <aside>
+            <div class="panel-sec">
+                <div class="panel-title">Cartographer's Atlas</div>
+                <div id="minimap-wrapper"><canvas id="minimapCanvas"></canvas></div>
+            </div>
+            <div class="panel-sec">
+                <div class="panel-title">Current Objective</div>
+                <div class="objective-box" id="objective">Collect all brass keys to unlock the glowing Star Gate exit.</div>
+            </div>
+            <div class="panel-sec">
+                <div class="panel-title">Map Legend</div>
+                <div class="legend-grid">
+                    <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> Brass Key</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div> Star Gate</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#38bdf8"></div> Lantern</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#c9bfae"></div> Explored</div>
+                </div>
+            </div>
+            <div class="panel-sec">
+                <div class="panel-title">Controls</div>
+                <div class="controls-hint"><b>WASD / Arrows:</b> Move step<br><b>Click Tile:</b> Auto-walk (BFS)<br><b>H:</b> Hint | <b>R:</b> Restart | <b>N:</b> New Seed</div>
+            </div>
+        </aside>
+    </main>
+
+    <footer>
+        <span style="font-weight:600;color:#94a3b8">Lantern Atlas - The Cartographer's Maze &bull; Make.fun Bounty Entry</span>
+        <span>Node 22 / Static Vanilla JS</span>
+    </footer>
+
+    <script src="src/maze.js"></script>
+    <script src="src/main.js"></script>
+</body>
+</html>
